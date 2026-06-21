@@ -1,0 +1,264 @@
+id: 7f2c1a90-4d2b-4e11-9a3c-2b6e9f0c1a44
+version: 1
+name: '[BR] Close Duplicate NIC Issues - keep first'
+description: >-
+  Finds open issues from the NIC correlation rule, groups them by VNIC OCID,
+  keeps the earliest issue per VNIC, and closes every later duplicate as
+  "Resolved - Dismissed".
+starttaskid: "0"
+tasks:
+  "0":
+    id: "0"
+    taskid: 11111111-0000-0000-0000-000000000000
+    type: start
+    task:
+      id: 11111111-0000-0000-0000-000000000000
+      version: -1
+      name: ""
+      iscommand: false
+      brand: ""
+    nexttasks:
+      '#none#':
+      - "5"
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": -150}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "5":
+    id: "5"
+    taskid: 22222222-0000-0000-0000-000000000000
+    type: regular
+    task:
+      id: 22222222-0000-0000-0000-000000000000
+      version: -1
+      name: Clear previous run context
+      description: Delete leftover keys from a prior run.
+      scriptName: DeleteContext
+      type: regular
+      iscommand: false
+      brand: ""
+    nexttasks:
+      '#none#':
+      - "1"
+    scriptarguments:
+      key:
+        simple: FoundIssues,IssuesToClose
+      subplaybook:
+        simple: "yes"
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 20}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "1":
+    id: "1"
+    taskid: 33333333-0000-0000-0000-000000000000
+    type: regular
+    task:
+      id: 33333333-0000-0000-0000-000000000000
+      version: -1
+      name: 'Get open NIC issues'
+      description: commands.local.cmd.get.incs
+      script: Builtin|||getIssues
+      type: regular
+      iscommand: true
+      brand: Builtin
+    nexttasks:
+      '#none#':
+      - "2"
+    scriptarguments:
+      extend-context:
+        simple: FoundIssues=data
+      query:
+        simple: 'rule_id:421 -status:Closed'
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 220}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "2":
+    id: "2"
+    taskid: 44444444-0000-0000-0000-000000000000
+    type: condition
+    task:
+      id: 44444444-0000-0000-0000-000000000000
+      version: -1
+      name: Any issues found?
+      type: condition
+      iscommand: false
+      brand: ""
+    nexttasks:
+      '#default#':
+      - "8"
+      "yes":
+      - "7"
+    conditions:
+    - label: "yes"
+      condition:
+      - - operator: greaterThan
+          left:
+            value:
+              complex:
+                root: FoundIssues
+                transformers:
+                - operator: count
+            iscontext: true
+          right:
+            value:
+              simple: "0"
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 400}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "7":
+    id: "7"
+    taskid: 55555555-0000-0000-0000-000000000000
+    type: regular
+    task:
+      id: 55555555-0000-0000-0000-000000000000
+      version: -1
+      name: Keep first, list duplicates to close
+      description: Groups FoundIssues by dedup key, keeps earliest, outputs IssuesToClose.
+      scriptName: KeepFirstCloseDuplicates
+      type: regular
+      iscommand: false
+      brand: ""
+    nexttasks:
+      '#none#':
+      - "3"
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 580}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "3":
+    id: "3"
+    taskid: 66666666-0000-0000-0000-000000000000
+    type: condition
+    task:
+      id: 66666666-0000-0000-0000-000000000000
+      version: -1
+      name: Any duplicates to close?
+      type: condition
+      iscommand: false
+      brand: ""
+    nexttasks:
+      '#default#':
+      - "8"
+      "yes":
+      - "4"
+    conditions:
+    - label: "yes"
+      condition:
+      - - operator: isNotEmpty
+          left:
+            value:
+              simple: IssuesToClose
+            iscontext: true
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 760}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "4":
+    id: "4"
+    taskid: 77777777-0000-0000-0000-000000000000
+    type: regular
+    task:
+      id: 77777777-0000-0000-0000-000000000000
+      version: -1
+      name: Close the duplicate issues
+      description: commands.local.cmd.close.inv
+      script: Builtin|||closeInvestigation
+      type: regular
+      iscommand: true
+      brand: Builtin
+    nexttasks:
+      '#none#':
+      - "8"
+    scriptarguments:
+      closeReason:
+        simple: Resolved - Dismissed
+      id:
+        simple: ${IssuesToClose}
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 940}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "8":
+    id: "8"
+    taskid: 99999999-0000-0000-0000-000000000000
+    type: regular
+    task:
+      id: 99999999-0000-0000-0000-000000000000
+      version: -1
+      name: Close this job incident
+      description: Closes the current investigation so the scheduled job completes.
+      script: Builtin|||closeInvestigation
+      type: regular
+      iscommand: true
+      brand: Builtin
+    nexttasks:
+      '#none#':
+      - "6"
+    scriptarguments:
+      closeReason:
+        simple: Resolved - Dismissed
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 1030}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+  "6":
+    id: "6"
+    taskid: 88888888-0000-0000-0000-000000000000
+    type: title
+    task:
+      id: 88888888-0000-0000-0000-000000000000
+      version: -1
+      name: Done
+      type: title
+      iscommand: false
+      brand: ""
+    separatecontext: false
+    view: |-
+      {"position": {"x": 50, "y": 1120}}
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+view: |-
+  {
+    "linkLabelsPosition": {},
+    "paper": {"dimensions": {"height": 1380, "width": 740, "x": 50, "y": -150}}
+  }
+inputs: []
+outputs: []
